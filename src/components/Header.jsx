@@ -78,6 +78,7 @@ export default function Header() {
 
           <div className="header-actions">
             {esAdmin(sesion) && <Link to="/admin" className="icon-link">Panel admin</Link>}
+            {sesion?.rol === "vendedor" && <Link to="/vendedor" className="icon-link">Panel vendedor</Link>}
             <Link
               to={sesion ? "/carrito" : "/login"}
               className="icon-link"
