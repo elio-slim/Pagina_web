@@ -23,6 +23,9 @@ export function usuariosAdmin() {
 }
 
 export const esAdmin = (sesion) => sesion?.rol === "admin";
+export const esVendedor = (sesion) => sesion?.rol === "vendedor";
+export const esCliente = (sesion) => ["cliente", "user"].includes(sesion?.rol);
+export const puedeVerPanelVendedor = (sesion) => ["admin", "vendedor"].includes(sesion?.rol);
 
 /** Huella SHA-256 de la contraseña (con respaldo simple si el navegador no la ofrece). */
 async function huellaClave(texto) {

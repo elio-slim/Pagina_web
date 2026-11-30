@@ -25,7 +25,7 @@ export default function Login({ modoInicial }) {
   const [modo, setModo] = useState(modoInicial === "registro" || params.get("modo") === "registro" ? "registro" : "login");
   const siguiente = destinoSeguro(params.get("next"));
 
-  const irAlSiguiente = (rol) => window.setTimeout(() => navigate(rol === "admin" && siguiente === "/" ? "/admin" : siguiente), 700);
+  const irAlSiguiente = (rol) => window.setTimeout(() => navigate(rol === "admin" && siguiente === "/" ? "/admin" : rol === "vendedor" && siguiente === "/" ? "/vendedor" : siguiente), 700);
   const [avisoLogin, setAvisoLogin] = useState(null);
 
   const alIngresar = async (v, form) => {
@@ -103,7 +103,7 @@ export default function Login({ modoInicial }) {
           </div>
 
           <p className="pay-note" style={{ marginTop: 16 }}>
-            Proyecto académico sin servidor: las cuentas se guardan solo en este navegador y no representan un sistema de seguridad real.
+            Las cuentas se validan en el servidor Wanderly y la sesión se mantiene mediante tokens de acceso y renovación.
           </p>
         </div>
       </section>
