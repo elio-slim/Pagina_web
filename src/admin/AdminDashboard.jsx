@@ -1,12 +1,15 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { formatoPrecio } from "../lib/formato.js";
-import { hoyISO, obtenerPedidos, obtenerUsuarios, totalPedido, useProductosAdmin } from "../lib/adminStore.js";
+import { hoyISO, obtenerPedidos, obtenerUsuarios, totalPedido, useProductosAdmin, sincronizarPedidos, sincronizarUsuarios } from "../lib/adminStore.js";
+import { BACKEND_ACTIVO } from "../lib/api.js";
 import { Metrica, Tabla, Titulo, fechaCorta } from "./ui.jsx";
 
 export default function AdminDashboard() {
   const [productos] = useProductosAdmin();
-  const pedidos = obtenerPedidos();
-  const usuarios = obtenerUsuarios();
+  const [pedidos, setPedidos] = useState(obtenerPedidos);
+  const [usuarios, setUsuarios] = useState(obtenerUsuarios);
+  useEffect(() => { if (BACKEND_ACTIVO) { sincronizarPedidos().then((p) => p && setPedidos(p)).catch((e) => console.error(e.message)); sincronizarUsuarios().then((u) => u && setUsuarios(u)).catch((e) => console.error(e.message)); } }, []);
   const hoy = pedidos.filter((p) => p.fecha.slice(0, 10) === hoyISO());
   const criticos = productos.filter((p) => p.stock <= p.stockCritico);
   const ventas = pedidos.reduce((s, p) => s + totalPedido(p), 0);

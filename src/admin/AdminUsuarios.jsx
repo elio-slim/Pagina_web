@@ -1,18 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatoPrecio } from "../lib/formato.js";
-import { guardarUsuarios, obtenerPedidos, obtenerUsuarios, totalPedido } from "../lib/adminStore.js";
+import { guardarUsuarios, obtenerPedidos, obtenerUsuarios, totalPedido, sincronizarUsuarios } from "../lib/adminStore.js";
 import { usuariosAdmin } from "../lib/usuarios.js";
+import { api, BACKEND_ACTIVO } from "../lib/api.js";
+import { guardarAlmacen } from "../lib/almacen.js";
 import MensajeError from "../components/MensajeError.jsx";
 import { BtnLink, Insignia, Tabla, Titulo, fechaCorta } from "./ui.jsx";
 
 /** Listar usuarios. */
 export function AdminUsuarios() {
   const [usuarios, setUsuarios] = useState(obtenerUsuarios);
-  const eliminar = (u) => {
+  useEffect(() => { if (BACKEND_ACTIVO) sincronizarUsuarios().then((lista) => lista && setUsuarios(lista)).catch((e) => console.error(e.message)); }, []);
+  const eliminar = async (u) => {
     if (u.rol === "admin" || !window.confirm(`¿Eliminar a ${u.nombre}?`)) return;
-    guardarUsuarios(usuariosAdmin().filter((x) => x.email !== u.email));
-    setUsuarios(obtenerUsuarios());
+    if (BACKEND_ACTIVO && u.backendId) { try { await api(`/api/v1/usuarios/${u.backendId}`, { method: "DELETE" }); } catch (e) { window.alert(e.message); return; } }
+    const actualizados = usuarios.filter((x) => x.email !== u.email); guardarAlmacen("wanderly_backend_usuarios", actualizados); setUsuarios(actualizados);
+    if (!BACKEND_ACTIVO) guardarUsuarios(usuariosAdmin().filter((x) => x.email !== u.email));
   };
   return (
     <>
@@ -46,10 +50,10 @@ export function AdminUsuarioForm() {
 
   if (email && !existente) return <><Titulo titulo="Usuario no encontrado" /><Link to="/admin/usuarios">Volver</Link></>;
 
-  const guardar = (e) => {
+  const guardar = async (e) => {
     e.preventDefault();
     const correo = f.email.trim().toLowerCase();
-    const lista = usuariosAdmin();
+    const lista = obtenerUsuarios();
     if (f.nombre.trim().length < 3) return setError("Ingresa el nombre completo.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return setError("Ingresa un correo válido.");
     if (!existente && obtenerUsuarios().some((u) => u.email === correo)) return setError("Ya existe un usuario con ese correo.");
@@ -57,7 +61,13 @@ export function AdminUsuarioForm() {
     if (!previo && f.clave.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
     if (f.clave && f.clave.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
     const nuevo = { nombre: f.nombre.trim(), email: correo, rol: f.rol, estado: f.estado, clave: f.clave || previo?.clave || "" };
-    guardarUsuarios(previo ? lista.map((u) => (u.email === previo.email ? nuevo : u)) : [...lista, nuevo]);
+    if (BACKEND_ACTIVO) {
+      try {
+        const body = { nombre: nuevo.nombre, email: nuevo.email, password: f.clave || null, rol: ({ admin: "ADMIN", vendedor: "VENDEDOR", cliente: "CLIENTE" })[nuevo.rol], activo: nuevo.estado === "activo" };
+        if (existente?.backendId) await api(`/api/v1/usuarios/${existente.backendId}`, { method: "PUT", body: JSON.stringify(body) });
+        else await api("/api/v1/usuarios", { method: "POST", body: JSON.stringify(body) });
+      } catch (err) { setError(err.message); return; }
+    } else guardarUsuarios(previo ? lista.map((u) => (u.email === previo.email ? nuevo : u)) : [...lista, nuevo]);
     navigate("/admin/usuarios");
   };
 
@@ -70,7 +80,7 @@ export function AdminUsuarioForm() {
           <div className="col-12 col-md-6"><label className="form-label" htmlFor="u-nombre">Nombre completo</label><input id="u-nombre" className="form-control" value={f.nombre} onChange={set("nombre")} /></div>
           <div className="col-12 col-md-6"><label className="form-label" htmlFor="u-email">Correo</label><input id="u-email" type="email" className="form-control" value={f.email} onChange={set("email")} readOnly={Boolean(existente)} /></div>
           <div className="col-12 col-md-4"><label className="form-label" htmlFor="u-clave">Contraseña {existente && <small className="text-muted">(vacía = sin cambios)</small>}</label><input id="u-clave" type="password" className="form-control" value={f.clave} onChange={set("clave")} autoComplete="new-password" /></div>
-          <div className="col-6 col-md-4"><label className="form-label" htmlFor="u-rol">Rol</label><select id="u-rol" className="form-select" value={f.rol} onChange={set("rol")}><option value="cliente">Cliente</option><option value="admin">Administrador</option></select></div>
+          <div className="col-6 col-md-4"><label className="form-label" htmlFor="u-rol">Rol</label><select id="u-rol" className="form-select" value={f.rol} onChange={set("rol")}><option value="cliente">Cliente</option><option value="vendedor">Vendedor</option><option value="admin">Administrador</option></select></div>
           <div className="col-6 col-md-4"><label className="form-label" htmlFor="u-estado">Estado</label><select id="u-estado" className="form-select" value={f.estado} onChange={set("estado")}><option value="activo">Activo</option><option value="inactivo">Inactivo</option></select></div>
         </div>
         <div className="d-flex flex-column flex-sm-row gap-2 mt-4">

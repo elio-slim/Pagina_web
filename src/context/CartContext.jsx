@@ -3,6 +3,7 @@ import { MAX_PERSONAS, buscarProducto, precioFinal } from "../data/catalogo.js";
 import { PRODUCTOS_ADMIN_SEED } from "../data/mock.js";
 import { guardarAlmacen, leerAlmacen } from "../lib/almacen.js";
 import { useToast } from "./ToastContext.jsx";
+import { api, BACKEND_ACTIVO } from "../lib/api.js";
 
 const CLAVE_CARRITO = "wanderly_carrito";
 const CLAVE_PEDIDOS = "wanderly_pedidos";
@@ -57,12 +58,24 @@ export function CartProvider({ children }) {
 
   /** Genera el pedido (pago simulado), lo guarda en localStorage y vacía el carrito. */
   const confirmarCompra = useCallback(
-    (sesion, envio = null) => {
+    async (sesion, envio = null) => {
       if (!sesion || items.length === 0) return null;
       const inventario = leerAlmacen(CLAVE_PRODUCTOS_ADMIN, PRODUCTOS_ADMIN_SEED);
-      if (Array.isArray(inventario)) {
+      if (!BACKEND_ACTIVO && Array.isArray(inventario)) {
         const insuficiente = items.find((i) => { const p = inventario.find((x) => x.id === i.id); return !p || p.estado === "inactivo" || Number(p.stock) < i.cantidad; });
         if (insuficiente) { mostrarAviso("No hay stock suficiente para uno de los productos. Revisa el carrito."); return null; }
+      }
+      if (BACKEND_ACTIVO) {
+        try {
+          const payload = { direccion: envio?.direccion || "", comuna: envio?.comuna || "", region: envio?.region || "", items: items.map((i) => {
+            const p = buscarProducto(i.id);
+            if (!p?.backendId) throw new Error(`El producto ${p?.nombre || i.id} no está sincronizado con el servidor. Recarga el catálogo.`);
+            return { productoId: p.backendId, cantidad: i.cantidad };
+          }) };
+          const orden = await api("/api/v1/ordenes", { method: "POST", body: JSON.stringify(payload) });
+          setItems([]);
+          return orden.numero;
+        } catch (e) { mostrarAviso(e.message); return null; }
       }
       const numero = "WDL-" + Date.now().toString().slice(-6);
       const pedidos = leerAlmacen(CLAVE_PEDIDOS, []);

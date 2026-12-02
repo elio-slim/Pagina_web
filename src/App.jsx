@@ -1,4 +1,6 @@
 import { Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { BACKEND_ACTIVO, sincronizarCatalogo } from "./lib/api.js";
 import Layout from "./components/Layout.jsx";
 import Inicio from "./pages/Inicio.jsx";
 import Destinos from "./pages/Destinos.jsx";
@@ -18,6 +20,7 @@ import { Blogs, BlogDetalle } from "./pages/Blogs.jsx";
 import Checkout from "./pages/Checkout.jsx";
 import { PagoCorrecto, PagoError } from "./pages/Pago.jsx";
 import NoEncontrada from "./pages/NoEncontrada.jsx";
+import VendedorPanel from "./pages/VendedorPanel.jsx";
 import AdminLayout from "./admin/AdminLayout.jsx";
 import AdminDashboard from "./admin/AdminDashboard.jsx";
 import { AdminOrdenes, AdminBoleta } from "./admin/AdminOrdenes.jsx";
@@ -28,6 +31,9 @@ import { AdminUsuarios, AdminUsuarioForm, AdminUsuarioHistorial } from "./admin/
 import { AdminReportes, AdminPerfil } from "./admin/AdminReportesPerfil.jsx";
 
 export default function App() {
+  useEffect(() => {
+    if (BACKEND_ACTIVO) sincronizarCatalogo().catch((e) => console.warn("No se pudo cargar el catálogo del backend:", e.message));
+  }, []);
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -56,6 +62,7 @@ export default function App() {
       </Route>
 
       {/* Panel de administración (solo rol Administrador) */}
+      <Route path="vendedor" element={<VendedorPanel />} />
       <Route path="admin" element={<AdminLayout />}>
         <Route index element={<AdminDashboard />} />
         <Route path="ordenes" element={<AdminOrdenes />} />
