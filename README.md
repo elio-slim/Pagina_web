@@ -1,64 +1,158 @@
-# Wanderly (React)
+# Wanderly — Tienda online de experiencias y destinos turísticos
 
-Migración de la tienda de viajes Wanderly (originalmente HTML5 + CSS3 + JavaScript Vanilla)
-a **React 18 + Vite + React Router**. Mantiene todas las funciones: buscador, carrito,
-cuenta (registro/login simulados con `localStorage`), validación de formularios y fichas de destino.
+Proyecto Fullstack (React + Spring Boot) para la Evaluación Parcial 3 de **DSY1104 – Desarrollo Fullstack II**.
 
-## Cómo ejecutarlo
+## Stack
+
+| Capa | Tecnología |
+|------|------------|
+| Frontend | React 18 + Vite + React Router |
+| Backend | Spring Boot 3.3 + Spring Security + JWT |
+| Base de datos | H2 (dev) / PostgreSQL (prod / Docker) |
+| Documentación API | Swagger / OpenAPI (springdoc) |
+| Contenedores | Docker + Docker Compose |
+
+## Roles
+
+- **ADMIN** — CRUD completo (productos, categorías, usuarios, órdenes)
+- **VENDEDOR** — Solo lectura de productos y órdenes
+- **CLIENTE** — Catálogo, carrito, crear y ver sus propias órdenes
+
+Usuario admin por defecto (seed):
+
+- Email: `admin@wanderly.cl`
+- Password: `Admin1234!` (configurable con `WANDERLY_ADMIN_PASSWORD`)
+
+---
+
+## Opción 1 — Ejecutar con Docker (recomendado)
+
+Requisitos: Docker Desktop o Docker Engine + Docker Compose v2.
 
 ```bash
-npm install
-npm run dev       # servidor de desarrollo en http://localhost:5173
-npm run build     # versión de producción en /dist
-npm run preview   # probar la versión de producción
+# Desde la raíz del proyecto
+docker compose up --build
 ```
 
-> Ya no se puede abrir con doble clic (`file://`): React necesita un servidor (`npm run dev`).
+Servicios:
 
-## Estructura
+| Servicio | URL |
+|----------|-----|
+| Frontend | http://localhost:3000 |
+| Backend API | http://localhost:8080 |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+| PostgreSQL | localhost:5432 (user/pass/db: `wanderly`) |
+
+Para detener:
+
+```bash
+docker compose down
+# Con borrado de datos de BD:
+docker compose down -v
+```
+
+### Variables útiles en `docker-compose.yml`
+
+- `JWT_SECRET` — secreto JWT (≥ 32 caracteres)
+- `WANDERLY_ADMIN_PASSWORD` — clave del admin inicial
+- `CORS_ORIGINS` — orígenes permitidos
+- `VITE_API_URL` — URL del backend que usa el frontend en build time
+
+---
+
+## Opción 2 — Desarrollo local (sin Docker)
+
+### Backend
+
+```bash
+cd backend
+# Perfil dev usa H2 en memoria
+./mvnw spring-boot:run
+# o con Maven instalado:
+mvn spring-boot:run
+```
+
+Swagger: http://localhost:8080/swagger-ui.html  
+H2 console: http://localhost:8080/h2-console
+
+### Frontend
+
+```bash
+# En la raíz
+cp .env.example .env   # VITE_API_URL=http://localhost:8080
+npm ci
+npm run dev            # http://localhost:5173
+```
+
+---
+
+## Estructura del proyecto
 
 ```
-src/
-├── main.jsx / App.jsx          -> punto de entrada y rutas
-├── styles/styles.css           -> la misma hoja de estilos del proyecto original
-├── data/                       -> catalogo.js (productos), destinos.js (fichas), experiencias.js
-├── lib/                        -> lógica pura: formato, almacén, buscador, validaciones, usuarios
-├── context/                    -> AuthContext (sesión), CartContext (carrito), ToastContext (avisos)
-├── hooks/                      -> useFormulario (validación), useTitulo
-├── components/                 -> Header, Footer, Layout, Campo, ProductoCard, VideoDestino, Hero...
-└── pages/                      -> una página por ruta
-public/img/                     -> imágenes y SVG
+├── backend/                 # Spring Boot
+│   ├── src/main/java/cl/wanderly/
+│   │   ├── controller/      # REST controllers
+│   │   ├── service/         # Lógica de negocio
+│   │   ├── model/           # Entidades JPA
+│   │   ├── repository/
+│   │   ├── security/        # JWT + SecurityConfig
+│   │   ├── dto/
+│   │   └── config/          # OpenAPI, DataInitializer
+│   ├── Dockerfile
+│   └── pom.xml
+├── src/                     # Frontend React
+│   ├── context/             # AuthContext, CartContext
+│   ├── lib/api.js           # Cliente REST + refresh JWT
+│   ├── admin/               # Panel administración
+│   └── pages/
+├── docs/entrega/            # Anexos de documentación
+├── docker-compose.yml
+├── Dockerfile               # Frontend (nginx)
+└── nginx.conf
 ```
 
-## Equivalencias con el proyecto original
+## API principal (`/api/v1`)
 
-| Original                  | React                                                    |
-| ------------------------- | -------------------------------------------------------- |
-| `index.html`, `*.html`    | `src/pages/*.jsx` + rutas en `App.jsx`                   |
-| header/footer repetidos   | `components/Header.jsx`, `Footer.jsx` dentro de `Layout` |
-| `destino-detalle.html?destino=x` | `/destinos/:id`                                   |
-| `catalogo.js`             | `data/catalogo.js`                                       |
-| `auth.js`                 | `lib/usuarios.js` + `context/AuthContext.jsx`            |
-| `carrito.js`              | `context/CartContext.jsx` + `pages/Carrito.jsx`          |
-| `buscar.js`               | `lib/buscador.js` + `pages/Buscar.jsx`                   |
-| `validaciones.js`         | `lib/validaciones.js` + `hooks/useFormulario.js` + `components/Campo.jsx` |
-| `main.js` (menú, filtro, volver arriba) | `Header.jsx`, `Destinos.jsx`, `Footer.jsx` |
+| Método | Ruta | Acceso |
+|--------|------|--------|
+| POST | `/auth/register` | Público |
+| POST | `/auth/login` | Público |
+| POST | `/auth/refresh` | Refresh token |
+| GET | `/auth/me` | Autenticado |
+| GET | `/productos` | Público |
+| GET | `/productos/admin` | ADMIN, VENDEDOR |
+| POST/PUT/DELETE | `/productos/**` | ADMIN |
+| CRUD | `/categorias/**` | GET público / resto ADMIN |
+| GET/POST | `/ordenes` | Autenticado (CLIENTE ve propias) |
+| PUT/DELETE | `/ordenes/**` | ADMIN |
+| CRUD | `/usuarios/**` | ADMIN |
 
-Las claves de `localStorage` (`wanderly_usuarios`, `wanderly_sesion`, `wanderly_carrito`,
-`wanderly_pedidos`) son las mismas que en la versión HTML.
+## Seguridad
 
-## Rutas
+- JWT Access Token + Refresh Token con rotación de versión
+- Contraseñas con BCrypt
+- Autorización por roles en Spring Security y en el frontend
+- CORS configurable
 
-`/` · `/destinos` · `/destinos/:id` · `/experiencias` · `/paquetes` · `/nosotros` ·
-`/contacto` · `/login` · `/registro` · `/buscar?q=` · `/carrito` · `/checkout` · `/pago-correcto` · `/pago-error` · `/ofertas` · `/categorias` · `/categorias/:slug` · `/blogs` · `/blogs/:id` · `/admin` (dashboard, órdenes, productos/CRUD, críticos, reportes, categorías/CRUD, usuarios, perfil)
+## Documentación de entrega
 
-## Extensión: Bootstrap, panel admin y pruebas
+Ubicada en `docs/entrega/`:
 
-- **Bootstrap 5** (`npm i` ya lo incluye) se importa en `src/main.jsx`; ajustes en `src/styles/admin.css`.
-- **Administrador de prueba:** `admin@wanderly.cl` / `Admin1234` (definido en `src/data/mock.js`). Panel en `/admin`.
-- **Pruebas:** `npm test` (Karma + Jasmine en Chrome headless) o `npm run test:jsdom` (sin navegador). `npm run test:coverage` genera el informe HTML en `coverage/index.html` y el resumen en consola. Las pruebas existentes están en `test/wanderly.spec.jsx`; revisa `docs/COBERTURA.md` para el alcance y las limitaciones.
+- `Anexo_2_Wanderly_Documentacion_APIs_Integracion.docx`
+- `Anexo_3_Wanderly_Documentacion_APIs.xlsx`
+- `Anexo_4_Wanderly_Manual_Usuario_BORRADOR.docx`
 
+Ver también `docs/ESTADO_VALIDACION.md`.
 
-## Sincronización del inventario
+## Scripts útiles
 
-El catálogo de la tienda se combina con `wanderly_admin_productos` en `localStorage`. Los productos inactivos no se muestran; el precio y la categoría provienen del panel, y al confirmar una compra se valida y descuenta el stock. Los productos nuevos se muestran con una imagen genérica hasta que se agregue un campo de imagen en el formulario admin. La persistencia es local al navegador: no es una base de datos compartida entre dispositivos.
+```bash
+# Frontend
+npm run dev
+npm run build
+npm run test:jsdom
+
+# Backend
+cd backend && mvn test
+cd backend && mvn package
+```
