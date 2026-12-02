@@ -21,11 +21,12 @@ const MENU = [
 /** Protege el panel: exige sesión iniciada con rol Administrador. */
 export default function AdminLayout() {
   useTitulo("Panel de administración — Wanderly");
-  const { sesion, salir } = useAuth();
+  const { sesion, salir, cargandoSesion } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [abierto, setAbierto] = useState(false);
 
+  if (cargandoSesion) return <p className="container py-5 text-center">Verificando sesión…</p>;
   if (!sesion) return <Navigate to="/login?next=/admin" replace />;
   if (!esAdmin(sesion)) {
     return (
