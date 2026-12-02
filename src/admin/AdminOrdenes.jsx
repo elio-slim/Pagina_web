@@ -1,11 +1,14 @@
 import { Link, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { buscarProducto } from "../data/catalogo.js";
 import { formatoPrecio } from "../lib/formato.js";
-import { obtenerPedidos, totalPedido } from "../lib/adminStore.js";
+import { obtenerPedidos, totalPedido, sincronizarPedidos } from "../lib/adminStore.js";
+import { BACKEND_ACTIVO } from "../lib/api.js";
 import { BtnLink, Insignia, Tabla, Titulo, fechaCorta } from "./ui.jsx";
 
 export function AdminOrdenes() {
-  const pedidos = obtenerPedidos();
+  const [pedidos, setPedidos] = useState(obtenerPedidos);
+  useEffect(() => { if (BACKEND_ACTIVO) sincronizarPedidos().then((p) => p && setPedidos(p)).catch((e) => console.error(e.message)); }, []);
   return (
     <>
       <Titulo titulo="Órdenes / Boletas" />
@@ -46,7 +49,7 @@ export function AdminBoleta() {
             <thead><tr><th>Producto</th><th className="text-end">Personas</th><th className="text-end">Precio</th><th className="text-end">Subtotal</th></tr></thead>
             <tbody>
               {p.items.map((i) => (
-                <tr key={i.id}><td>{buscarProducto(i.id)?.nombre || i.id}</td><td className="text-end">{i.cantidad}</td><td className="text-end">{formatoPrecio(i.precio)}</td><td className="text-end">{formatoPrecio(i.precio * i.cantidad)}</td></tr>
+                <tr key={i.id}><td>{i.nombre || buscarProducto(i.id)?.nombre || i.id}</td><td className="text-end">{i.cantidad}</td><td className="text-end">{formatoPrecio(i.precio)}</td><td className="text-end">{formatoPrecio(i.precio * i.cantidad)}</td></tr>
               ))}
             </tbody>
             <tfoot>
