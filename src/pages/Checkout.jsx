@@ -35,7 +35,7 @@ export default function Checkout() {
     return e;
   };
 
-  const pagar = (ev) => {
+  const pagar = async (ev) => {
     ev.preventDefault();
     const e = validar();
     setErrores(e);
@@ -45,7 +45,7 @@ export default function Checkout() {
     if (f.metodo === "rechazada") return navigate("/pago-error", { state: { motivo: "Tu banco rechazó la tarjeta (simulado)." } });
     terminado.current = true;
     const resumen = items.map((i) => { const p = buscarProducto(i.id); return { id: i.id, nombre: p?.nombre || i.id, cantidad: i.cantidad, precio: precioFinal(p) }; });
-    const numero = confirmarCompra(sesion, envio);
+    const numero = await confirmarCompra(sesion, envio);
     if (!numero) { terminado.current = false; return; }
     navigate("/pago-correcto", { state: { numero, email: sesion.email, total, envio, items: resumen } });
   };

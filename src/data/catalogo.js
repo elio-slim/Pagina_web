@@ -80,6 +80,17 @@ export const MAX_PERSONAS = 12;
  * Conserva los datos editoriales del catálogo base y aplica precio/estado/categoría/stock del admin.
  */
 export function obtenerProductos() {
+  // Cuando Spring Boot está conectado, el catálogo remoto es la fuente de verdad.
+  try {
+    const remoto = JSON.parse(localStorage.getItem("wanderly_backend_productos") || "null");
+    if (Array.isArray(remoto)) return remoto.filter((p) => p.estado !== "inactivo").map((a) => {
+      const base = PRODUCTOS.find((p) => p.id === a.id);
+      return { ...(base || { imagen: "/img/hero.svg", alt: a.nombre, etiquetas: `${a.nombre} ${a.pais || ""}`, url: `/productos/${a.id}` }), ...a,
+        imagen: base?.imagen || a.imagen || "/img/hero.svg", alt: base?.alt || a.nombre,
+        resumen: a.resumen || base?.resumen || "Experiencia de viaje Wanderly", etiquetas: base?.etiquetas || `${a.nombre} ${a.pais || ""}`,
+        url: base?.url || `/productos/${a.id}` };
+    });
+  } catch { /* usa catálogo local de respaldo */ }
   let inventario;
   try { inventario = JSON.parse(localStorage.getItem("wanderly_admin_productos") || "null"); }
   catch { inventario = null; }
@@ -112,6 +123,8 @@ export const DESCUENTOS = {
 /** Precio por persona con el descuento aplicado (si existe). */
 export function precioFinal(producto) {
   if (!producto || !Number.isFinite(Number(producto.precio))) return 0;
+  // El backend calcula el total con el precio almacenado en la BD, sin descuentos simulados del cliente.
+  if (producto.backendId) return Number(producto.precio);
   const d = DESCUENTOS[producto.id] || 0;
   return Math.round((Number(producto.precio) * (100 - d)) / 100);
 }
