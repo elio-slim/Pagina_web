@@ -1,0 +1,58 @@
+  AuthContext — sesión JWT
+    ✓ 24. Credenciales inválidas no crean sesión
+    ✓ 23. Login correcto guarda los tokens y la sesión; logout los elimina
+    ✓ 25. Al recargar la página con un token guardado, la sesión se restaura con /auth/me
+
+  validaciones.js — reglas de formularios (JS puro)
+    ✓ 12. Nombre exige nombre y apellido solo con letras
+    ✓ 13. Email y teléfono validan formato
+    ✓ 16. Checkbox 'acepto' obligatorio y sugerencia de dominio de correo mal escrito
+    ✓ 14. Contraseña pide 8+ caracteres con letras y números; confirmar debe coincidir
+    ✓ 15. Personas: entero entre 1 y 12; fecha: ni pasada ni a más de 2 años
+    ✓ 11. Campo obligatorio vacío devuelve el mensaje 'requerido'; opcional vacío es válido
+
+  Wanderly — pruebas unitarias de componentes
+    Integración / DOM y lógica
+      ✓ 10. Los componentes usan datos mock y almacenamiento simulado (localStorage)
+      ✓ 9. El botón del menú del Header actualiza clases y atributos en el DOM
+    Renderizado
+      ✓ 1. ListaProductos renderiza un elemento por cada producto recibido
+      ✓ 2. MensajeError solo se muestra cuando el estado de error es verdadero
+    Props
+      ✓ 4. Boton ejecuta la función onClick recibida por props al hacer clic
+      ✓ 3. Boton recibe y muestra su label por props
+    Simulación de eventos
+      ✓ 7. Clic en «Agregar al carrito» cambia el estado del carrito
+      ✓ 8. Envío del formulario (onSubmit) ejecuta su handler con los datos ingresados
+    Estado
+      ✓ 6. SelectorCantidad actualiza su estado interno ante cada interacción
+      ✓ 5. El estado de los inputs del formulario cambia cuando el usuario escribe
+
+  api.js — cliente REST con JWT
+    ✓ 20. Un error del backend llega como Error con el mensaje del servidor
+    ✓ 19. Si el refresh falla, borra los tokens y emite 'wanderly:sesion-expirada'
+    ✓ 18. Ante un 401 renueva el token con el refresh token y reintenta la petición
+    ✓ 17. Envía el access token en la cabecera Authorization: Bearer
+    ✓ 21. Los adaptadores traducen roles del backend y productos al formato del frontend
+    ✓ 22. Helpers de rol y redirección segura (solo rutas internas)
+
+  Restricciones de acceso por rol en el frontend
+    ✓ 26. Sin sesión, /admin redirige al login
+    ✓ 27. Un CLIENTE autenticado ve 'Acceso restringido' en /admin
+    ✓ 28. Un ADMIN accede al panel de administración
+    ✓ 30. El error del backend en el admin se muestra al usuario (aviso con role=alert)
+    ✓ 29. El panel de vendedor redirige a un CLIENTE al inicio y permite al VENDEDOR
+
+  adminStore — sincronización con el backend
+    ✓ 31. Si el backend rechaza un alta, se avisa al usuario y la lista vuelve al estado del servidor
+
+WebKit 537.36 (linux 0.0.0): Executed 31 of 31 SUCCESS (0.222 secs / 0.173 secs)
+TOTAL: 31 SUCCESS
+
+
+=============================== Coverage summary ===============================
+Statements   : 68.92% ( 468/679 )
+Branches     : 54.3% ( 271/499 )
+Functions    : 62.38% ( 141/226 )
+Lines        : 76.92% ( 380/494 )
+================================================================================
